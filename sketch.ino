@@ -1,19 +1,41 @@
 #include <ESP32Servo.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <Wire.h>
+#include <stdlib.h>
+
+
 
 #define PWM_SERVO 17
 #define PWM_MIN 500
 #define PWM_MAX 2500
 
+// Pinos de entrada dos dados dos sensores ====================
 #define ADC_1 34
 #define ADC_2 35
 #define ADC_3 32
+// ============================================================
+
+// Constantes do display OLED =================================
+#define OLED_WIDTH 128  // Largura em pixels
+#define OLED_HEIGHT 64  // Altura em pixels
+#define SDA_PIN 21      // Pino de entrada dos dados
+#define SCL_PIN 22      // Pino de clock
+// ============================================================
 
 Servo servoMotor;
 int currPosMicroSec = PWM_MIN;
 
+Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
+
 void setup() 
 {
   Serial.begin(115200);
+
+  Wire.begin(SDA_PIN, SCL_PIN); // Atribui a comunicação entre a ESP32 e o OLED aos pinos especificados
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C); // Inicializa o display com endereço 0x3C
+  display.setTextColor(SSD1306_WHITE); // Cor do texto branca
+
   ESP32PWM::allocateTimer(0); // Aloca este timer específico internamente para o PMW do servo motor
 
   servoMotor.setPeriodHertz(50);  // Seta o período padrão do PWM como 20 ms (1/50 Hz)
@@ -23,6 +45,50 @@ void setup()
   pinMode(ADC_1, INPUT);
   pinMode(ADC_2, INPUT);
   pinMode(ADC_3, INPUT);
+}
+
+int* readSensors()
+{
+  int* sensorReads = (int*)calloc(3, sizeof(int));
+  sensorReads[0] = analogRead(ADC_1);
+  sensorReads[1] = analogRead(ADC_2);
+  sensorReads[2] = analogRead(ADC_3);
+
+  return sensorReads;
+}
+
+int convertToLux(int sensorMeas)
+{
+  const float VCC = 5.0; // Alimentação dos sensores
+  const float FIX_RES = 10000.0; // Valor da resistência fixa anterior à LDR do sensor de luz
+  const float GAMMA = 0.7;
+  const float RL10 = 50.0;
+
+  float voltage = sensorMeas * VCC/4095.0; // Valor em volts da tensão de saída do sensor
+  float LDR = (FIX_RES * (VCC - voltage)) / voltage;
+
+  // Convertendo de resistência à lux
+  float lux = pow(RL10 * 10e3 * pow(10,GAMMA)/ LDR, 1.0/GAMMA);
+  return lux;
+
+}
+
+void displayData(int* sensorReads)
+{
+  display.clearDisplay();
+  display.setTextSize(1);
+
+  for(int i = 0; i < 3; i++)
+  {
+    display.setCursor(0, 16 * i);
+
+    char texto[32];
+
+    snprintf(texto, sizeof(texto), "Sensor %i: %i", i + 1, sensorReads[i]);
+    display.print(texto);
+  }
+
+  display.display();
 }
 
 void moveServo(int angle)
@@ -51,6 +117,10 @@ void moveServo(int angle)
 }
 
 void loop() {
+
+  int* sensorReads = readSensors();
+  displayData(sensorReads);
+  free(sensorReads);
 
   moveServo(0);
   moveServo(180);
