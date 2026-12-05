@@ -84,7 +84,7 @@ void displaySensorData(int* sensorReads)
     
     float lux = convertToLux(sensorReads[i]);
 
-    snprintf(texto, sizeof(texto), "Sensor %i: %.4f lux", i + 1, lux);
+    snprintf(texto, sizeof(texto), "Sensor %i: %.3f lux", i + 1, lux);
     display.print(texto);
   }
 }
