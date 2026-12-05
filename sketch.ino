@@ -27,9 +27,12 @@
 #define SCL_PIN 22      // Pino de clock
 // ============================================================
 
+#define BTN_PIN 5
+
 Servo servoMotor;
-volatile int currPosMicroSec = PWM_MIN;
+volatile int currPosMicroSec = map(90, 0, 180, PWM_MIN, PWM_MAX);
 volatile int sensorMeasures[3];
+volatile bool goToDefault = true;
 
 Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
 
@@ -141,6 +144,11 @@ void moveServo(int angle)
   }
 }
 
+void IRAM_ATTR irDefaultPos()
+{
+  goToDefault = true;
+}
+
 void setup() 
 {
   Serial.begin(115200);
@@ -159,11 +167,21 @@ void setup()
   pinMode(ADC_2, INPUT);
   pinMode(ADC_3, INPUT);
 
+  pinMode(BTN_PIN, INPUT);
+
   xTaskCreatePinnedToCore(displayTask, "Display Data", 4096, NULL, 1, NULL, 0);
+  attachInterrupt(digitalPinToInterrupt(BTN_PIN), irDefaultPos, RISING);
 }
 
 void loop() 
 {
+  if(goToDefault)
+  {
+    moveServo(90);
+    delay(2000);
+    goToDefault = false;
+  }
+
   int bestAngle = calculateBestAngle();
   moveServo(bestAngle);
 }
