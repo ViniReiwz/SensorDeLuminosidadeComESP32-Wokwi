@@ -57,20 +57,36 @@ int* readSensors()
   return sensorReads;
 }
 
-int convertToLux(int sensorMeas)
+float convertToLux(int sensorMeas)
 {
   const float VCC = 5.0; // Alimentação dos sensores
   const float FIX_RES = 10000.0; // Valor da resistência fixa anterior à LDR do sensor de luz
-  const float GAMMA = 0.7;
-  const float RL10 = 50.0;
 
-  float voltage = sensorMeas * VCC/4095.0; // Valor em volts da tensão de saída do sensor
-  float LDR = (FIX_RES * (VCC - voltage)) / voltage;
+  const float GAMMA = 0.7;  // Parâmetro do sensor
+  const float RL10 = 50.0;  // LDR quando a luminosidade é 10.
 
-  // Convertendo de resistência à lux
-  float lux = pow(RL10 * 10e3 * pow(10,GAMMA)/ LDR, 1.0/GAMMA);
+  float voltage = sensorMeas * VCC / 4095.0;  // Conversão para volts
+
+  // Cálculo da LDR atual e conversão dos Volts para Lux
+  float LDR = 2000 * voltage / (1 - voltage / VCC);
+  float lux = pow(RL10 * 1e3 * pow(10, GAMMA) / LDR, (1 / GAMMA));
+
   return lux;
+}
 
+void displaySensorData(int* sensorReads)
+{
+  for(int i = 0; i < 3; i++)
+  {
+    display.setCursor(0, 16 * i);
+
+    char texto[32];
+    
+    float lux = convertToLux(sensorReads[i]);
+
+    snprintf(texto, sizeof(texto), "Sensor %i: %.4f lux", i + 1, lux);
+    display.print(texto);
+  }
 }
 
 void displayData(int* sensorReads)
@@ -78,15 +94,7 @@ void displayData(int* sensorReads)
   display.clearDisplay();
   display.setTextSize(1);
 
-  for(int i = 0; i < 3; i++)
-  {
-    display.setCursor(0, 16 * i);
-
-    char texto[32];
-
-    snprintf(texto, sizeof(texto), "Sensor %i: %i", i + 1, sensorReads[i]);
-    display.print(texto);
-  }
+  displaySensorData(sensorReads);
 
   display.display();
 }
