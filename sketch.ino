@@ -97,23 +97,14 @@ void moveServo(int angle)
   const int step = 25;
 
   const int microSec = map(angle, 0 ,180, PWM_MIN, PWM_MAX);
-  if(microSec > currPosMicroSec)
+  
+  while(currPosMicroSec != microSec)
   {
-    while(currPosMicroSec < microSec)
-    {
-      currPosMicroSec = min(microSec, currPosMicroSec + step);
-      servoMotor.writeMicroseconds(currPosMicroSec);
-      delay(25);
-    }
-  }
-  else
-  {
-    while(currPosMicroSec > microSec)
-    {
-      currPosMicroSec = max(microSec, currPosMicroSec - step);
-      servoMotor.writeMicroseconds(currPosMicroSec);
-      delay(25);
-    }
+    if(currPosMicroSec < microSec){ currPosMicroSec = min(currPosMicroSec + step, microSec); }
+    else{ currPosMicroSec = max(currPosMicroSec - step, microSec); }
+
+    servoMotor.writeMicroseconds(currPosMicroSec);
+    delay(25);
   }
 }
 
