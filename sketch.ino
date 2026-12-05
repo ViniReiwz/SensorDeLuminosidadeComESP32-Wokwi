@@ -36,7 +36,7 @@ void moveServo(int angle)
     {
       currPosMicroSec += step;
       servoMotor.write(currPosMicroSec);
-      delay(50);
+      delay(25);
     }
   }
   else
@@ -45,7 +45,7 @@ void moveServo(int angle)
     {
       currPosMicroSec -= step;
       servoMotor.write(currPosMicroSec);
-      delay(50);
+      delay(25);
     }
   }
 }
