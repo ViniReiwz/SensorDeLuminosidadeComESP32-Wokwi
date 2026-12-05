@@ -89,12 +89,24 @@ void displaySensorData(int* sensorReads)
   }
 }
 
+void displayServoAngle()
+{
+  display.setCursor(0, 48);
+  int angle = map(currPosMicroSec, PWM_MIN, PWM_MAX, 0 ,180); // Converte de microssegundos do pulso para ângulo a posição atual do servomotor
+  
+  char texto[32];
+  
+  snprintf(texto, sizeof(texto), "Servo: %i graus", angle);
+  display.print(texto);
+}
+
 void displayData(int* sensorReads)
 {
   display.clearDisplay();
   display.setTextSize(1);
 
   displaySensorData(sensorReads);
+  displayServoAngle();
 
   display.display();
 }
@@ -108,8 +120,8 @@ void moveServo(int angle)
   {
     while(currPosMicroSec < microSec)
     {
-      currPosMicroSec += step;
-      servoMotor.write(currPosMicroSec);
+      currPosMicroSec = min(microSec, currPosMicroSec + step);
+      servoMotor.writeMicroseconds(currPosMicroSec);
       delay(25);
     }
   }
@@ -117,8 +129,8 @@ void moveServo(int angle)
   {
     while(currPosMicroSec > microSec)
     {
-      currPosMicroSec -= step;
-      servoMotor.write(currPosMicroSec);
+      currPosMicroSec = max(microSec, currPosMicroSec - step);
+      servoMotor.writeMicroseconds(currPosMicroSec);
       delay(25);
     }
   }
