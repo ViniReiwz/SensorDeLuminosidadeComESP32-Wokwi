@@ -4,7 +4,7 @@
 #include <Wire.h>
 #include <stdlib.h>
 
-
+#define VCC 5.0
 
 #define PWM_SERVO 17
 #define PWM_MIN 500
@@ -29,22 +29,19 @@
 
 Servo servoMotor;
 volatile int currPosMicroSec = PWM_MIN;
+volatile int sensorMeasures[3];
 
 Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
 
-int* readSensors()
+void readSensors()
 {
-  int* sensorReads = (int*)calloc(3, sizeof(int));
-  sensorReads[0] = analogRead(ADC_1);
-  sensorReads[1] = analogRead(ADC_2);
-  sensorReads[2] = analogRead(ADC_3);
-
-  return sensorReads;
+  sensorMeasures[0] = analogRead(ADC_1);
+  sensorMeasures[1] = analogRead(ADC_2);
+  sensorMeasures[2] = analogRead(ADC_3);
 }
 
 float convertToLux(int sensorMeas)
 {
-  const float VCC = 5.0; // Alimentação dos sensores
   const float FIX_RES = 10000.0; // Valor da resistência fixa anterior à LDR do sensor de luz
 
   const float GAMMA = 0.7;  // Parâmetro do sensor
@@ -59,7 +56,7 @@ float convertToLux(int sensorMeas)
   return lux;
 }
 
-void displaySensorData(int* sensorReads)
+void displaySensorData()
 {
   for(int i = 0; i < 3; i++)
   {
@@ -67,7 +64,7 @@ void displaySensorData(int* sensorReads)
 
     char texto[32];
     
-    float lux = convertToLux(sensorReads[i]);
+    float lux = convertToLux(sensorMeasures[i]);
 
     snprintf(texto, sizeof(texto), "Sensor %i: %.4f", i + 1, lux);
     display.print(texto);
@@ -85,15 +82,47 @@ void displayServoAngle()
   display.print(texto);
 }
 
-void displayData(int* sensorReads)
+void displayData()
 {
   display.clearDisplay();
   display.setTextSize(1);
 
-  displaySensorData(sensorReads);
+  displaySensorData();
   displayServoAngle();
 
   display.display();
+}
+
+void displayTask(void * param)
+{
+  while(true)
+  {
+    readSensors();
+    displayData();
+
+    vTaskDelay(pdMS_TO_TICKS(100));
+  }
+}
+
+int calculateBestAngle()
+{
+  float invVoltage[3];
+  float total = 0.0;
+  for(int i =0; i < 3; i++)
+  {
+    invVoltage[i] = 1/(sensorMeasures[i] * VCC / 4095.0);
+    total += invVoltage[i];
+  }
+
+  float contributed[3];
+  for(int i = 0; i < 3; i++)
+  {
+    contributed[i] = invVoltage[i]/total;
+  }
+
+  int bestAngle = (contributed[0] * SENSOR1_POS) + (contributed[1] * SENSOR2_POS) + (contributed[2] * SENSOR3_POS);
+
+  return bestAngle;
 }
 
 void moveServo(int angle)
@@ -109,17 +138,6 @@ void moveServo(int angle)
 
     servoMotor.writeMicroseconds(currPosMicroSec);
     delay(25);
-  }
-}
-
-void displayTask(void * param)
-{
-  while(true)
-  {
-    int* sensorReads = readSensors();
-    displayData(sensorReads);
-
-    vTaskDelay(pdMS_TO_TICKS(100));
   }
 }
 
@@ -146,10 +164,6 @@ void setup()
 
 void loop() 
 {
-  moveServo(SENSOR1_POS);
-  delay(1000);
-  moveServo(SENSOR2_POS);
-  delay(1000);
-  moveServo(SENSOR3_POS);
-  delay(1000);
+  int bestAngle = calculateBestAngle();
+  moveServo(bestAngle);
 }
