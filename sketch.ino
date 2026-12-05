@@ -24,28 +24,9 @@
 // ============================================================
 
 Servo servoMotor;
-int currPosMicroSec = PWM_MIN;
+volatile int currPosMicroSec = PWM_MIN;
 
 Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
-
-void setup() 
-{
-  Serial.begin(115200);
-
-  Wire.begin(SDA_PIN, SCL_PIN); // Atribui a comunicação entre a ESP32 e o OLED aos pinos especificados
-  display.begin(SSD1306_SWITCHCAPVCC, 0x3C); // Inicializa o display com endereço 0x3C
-  display.setTextColor(SSD1306_WHITE); // Cor do texto branca
-
-  ESP32PWM::allocateTimer(0); // Aloca este timer específico internamente para o PMW do servo motor
-
-  servoMotor.setPeriodHertz(50);  // Seta o período padrão do PWM como 20 ms (1/50 Hz)
-  servoMotor.attach(PWM_SERVO, PWM_MIN, PWM_MAX); // Atrela o GPIO 17 ao PWM do servo com seus níveis mínimos e máximos de tempo pra sinal alto (500us e 2500us, respectivamente)
-
-  // Coloca os pinos que recebem o sinal dos sensores no modo de INPUT
-  pinMode(ADC_1, INPUT);
-  pinMode(ADC_2, INPUT);
-  pinMode(ADC_3, INPUT);
-}
 
 int* readSensors()
 {
@@ -136,12 +117,40 @@ void moveServo(int angle)
   }
 }
 
-void loop() {
+void displayTask(void * param)
+{
+  while(true)
+  {
+    int* sensorReads = readSensors();
+    displayData(sensorReads);
 
-  int* sensorReads = readSensors();
-  displayData(sensorReads);
-  free(sensorReads);
+    vTaskDelay(pdMS_TO_TICKS(100));
+  }
+}
 
+void setup() 
+{
+  Serial.begin(115200);
+
+  Wire.begin(SDA_PIN, SCL_PIN); // Atribui a comunicação entre a ESP32 e o OLED aos pinos especificados
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C); // Inicializa o display com endereço 0x3C
+  display.setTextColor(SSD1306_WHITE); // Cor do texto branca
+
+  ESP32PWM::allocateTimer(0); // Aloca este timer específico internamente para o PMW do servo motor
+
+  servoMotor.setPeriodHertz(50);  // Seta o período padrão do PWM como 20 ms (1/50 Hz)
+  servoMotor.attach(PWM_SERVO, PWM_MIN, PWM_MAX); // Atrela o GPIO 17 ao PWM do servo com seus níveis mínimos e máximos de tempo pra sinal alto (500us e 2500us, respectivamente)
+
+  // Coloca os pinos que recebem o sinal dos sensores no modo de INPUT
+  pinMode(ADC_1, INPUT);
+  pinMode(ADC_2, INPUT);
+  pinMode(ADC_3, INPUT);
+
+  xTaskCreatePinnedToCore(displayTask, "Display Data", 4096, NULL, 1, NULL, 0);
+}
+
+void loop() 
+{
   moveServo(0);
   moveServo(180);
 }
