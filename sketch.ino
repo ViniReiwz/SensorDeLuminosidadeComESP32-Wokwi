@@ -14,6 +14,10 @@
 #define ADC_1 34
 #define ADC_2 35
 #define ADC_3 32
+
+#define SENSOR1_POS 66
+#define SENSOR2_POS 25
+#define SENSOR3_POS 156
 // ============================================================
 
 // Constantes do display OLED =================================
@@ -142,6 +146,10 @@ void setup()
 
 void loop() 
 {
-  moveServo(0);
-  moveServo(180);
+  moveServo(SENSOR1_POS);
+  delay(1000);
+  moveServo(SENSOR2_POS);
+  delay(1000);
+  moveServo(SENSOR3_POS);
+  delay(1000);
 }
