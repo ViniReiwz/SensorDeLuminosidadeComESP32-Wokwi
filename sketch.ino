@@ -5,6 +5,7 @@
 
 // Vinicius Reis Gonçalves - n°USP: 15491921
 // Suellen Teodorico dos Santos Silva - n°USP: 15489275
+// Pedro Avelar Machado - n°USP: 15497396
 
 // ============================================================
 
