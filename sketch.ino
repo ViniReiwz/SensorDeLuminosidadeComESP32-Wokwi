@@ -14,11 +14,11 @@
 #include <Wire.h>
 #include <stdlib.h>
 
-#define VCC 5.0
+#define VCC 5.0 // ALimentação dos componentes em 5.0 V
 
-#define PWM_SERVO 17
-#define PWM_MIN 500
-#define PWM_MAX 2500
+#define PWM_SERVO 17  // Pino de PWM do servo
+#define PWM_MIN 500 // Pulso mínimo do PWM é de 500us
+#define PWM_MAX 2500  // Pulso máximo do PWM é de 2500us
 
 // Sensores ===================================================
 
